@@ -37,8 +37,8 @@ svg{width:100%;height:auto;fill:var(--mu)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // Completá estos dos datos (Supabase > Project Settings > API). La clave pública (anon) puede ir en el repo; la service_role NUNCA.
-const SUPABASE_URL='https://yypqucdkwetiwgiuqrwy.supabase.co';
-const SUPABASE_KEY='sb_publishable_n9xCQ7AN2GYKSQSGfrH4_A_9ixN1V4d';
+const SUPABASE_URL='https://vqfyrtetkkvrpnbfycal.supabase.co';
+const SUPABASE_KEY='sb_publishable_OTGQZ0dU10a1RhW43H0DVw_NsyjGyhA';
 const STORAGE_KEY='mis_finanzas_data_v1',THEME_KEY='mis_finanzas_theme';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -98,7 +98,7 @@ function acceso(){
  $('#login').onsubmit=async e=>{e.preventDefault();const c=Object.fromEntries(new FormData(e.target)),nueva=e.submitter?.value==='up';
   alerta(nueva?'Creando cuenta…':'Ingresando…');
   const{data,error}=nueva?await sb.auth.signUp({...c,options:{emailRedirectTo:location.href}}):await sb.auth.signInWithPassword(c);
-  if(error)return alerta(nueva?'No se pudo crear la cuenta: '+error.message:'No se pudo ingresar. Revisá el correo y la contraseña.');
+  if(error)return alerta(nueva?'No se pudo crear la cuenta: '+error.message:({invalid_credentials:'Correo o contraseña incorrectos.',email_not_confirmed:'Falta confirmar el correo. Revisá tu bandeja y la carpeta de spam.'}[error.code]||'No se pudo ingresar: '+error.message));
   if(nueva&&!data.session)alerta('Revisá tu correo para confirmar la cuenta y después iniciá sesión.')};
 }
 function iniciar(){
