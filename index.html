@@ -44,7 +44,12 @@ body.auth{display:block}body.auth nav{display:none}body.auth main{max-width:880p
 .marca img{width:52px;border:1px solid #f2c14e;border-radius:15px}.marca strong{font-size:2.2rem;line-height:1.15}.marca em{font-style:normal;color:#f2c14e}
 .acceso form{padding:32px;display:flex;flex-direction:column;gap:12px}.acceso input:not([type=checkbox]){width:100%;display:block;margin-top:4px}
 .acceso .p{padding:12px;font-weight:700}.link{border:0;background:none;color:var(--ac);text-decoration:underline;padding:4px;font-weight:600}
-@media(max-width:700px){.acceso{grid-template-columns:1fr}.marca{padding:24px}.marca strong{font-size:1.7rem}}
+.marca{justify-content:center;align-items:center;text-align:center;gap:12px}
+.marca img{width:144px;border-radius:36px}
+.marca b{font:700 2.8rem/1.1 Sora,system-ui,sans-serif;letter-spacing:-.02em}
+.marca strong{font-size:1.25rem;font-weight:600}
+.marca span{font-size:.9rem;opacity:.8;max-width:260px}
+@media(max-width:700px){.marca img{width:112px;border-radius:28px}.marca b{font-size:2.3rem}.marca strong{font-size:1.1rem}.acceso{grid-template-columns:1fr}.marca{padding:24px}}
 </style>
 </head>
 <body>
@@ -120,7 +125,7 @@ function acceso(modo='in',correo=''){
  const clave=(n,l)=>`<label>${l}<input name="${n}" type="password" minlength="6" autocomplete="${modo==='in'?'current':'new'}-password" required></label>`;
  const link=(m,t)=>`<button type="button" class="link" data-m="${m}">${t}</button>`;
  document.body.classList.add('auth');$('#nav').innerHTML='';
- $('#v').innerHTML=`<div class="acceso"><div class="marca"><img src="${document.querySelector('link[rel=icon]').href}" alt=""><span style="font:700 1.3rem Sora,system-ui,sans-serif">7 de Oro</span><strong>Tu plata,<br><em>en orden.</em></strong><span>Ingresos, gastos, ahorros y deudas en un solo lugar.</span></div><form id="login"><h2>${titulo}</h2>
+ $('#v').innerHTML=`<div class="acceso"><div class="marca"><img src="${document.querySelector('link[rel=icon]').href}" alt=""><b>7 de Oro</b><strong>Tu plata, <em>en orden.</em></strong><span>Ingresos, gastos, ahorros y deudas en un solo lugar.</span></div><form id="login"><h2>${titulo}</h2>
  ${modo==='nueva'?'':`<label>Correo<input name="email" type="email" autocomplete="username" value="${esc(correo)}" required></label>`}
  ${modo==='olvido'?'':clave('password','Contraseña')}${modo==='up'||modo==='nueva'?clave('repetir','Repetí la contraseña'):''}
  ${modo==='olvido'?'':'<label><input type="checkbox" id="ver"> Mostrar contraseña</label>'}
