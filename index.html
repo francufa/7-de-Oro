@@ -234,8 +234,8 @@ function cortes(){const h=hoy(),d=new Date(h+'T00:00:00Z');d.setUTCDate(d.getUTC
 const porCat=l=>[...new Set(l.filter(m=>m.tipo==='gasto').map(m=>m.categoria||'Sin categoría'))].map(c=>[c,sum(l.filter(m=>m.tipo==='gasto'&&(m.categoria||'Sin categoría')===c),m=>m.importe)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
 
 const V={
-Panel(){const l=movs().filter(m=>m.fecha.startsWith(mes)),i=tot(l,'ingreso'),g=tot(l,'gasto');
- return`<span class="mu">Saldo total disponible (sin tarjetas de crédito)</span><div class="hero">${$$(sum(all('acc').filter(a=>a.clase!=='Tarjeta de crédito'),saldo))}</div><div class="bar">${b('n-ingreso','+ Ingreso','','p')}${b('n-gasto','+ Gasto','','p')}${b('n-transferencia','Transferir')}</div><div class="g">${card('Ingresos del mes',i,'ok')}${card('Gastos del mes',g,'no')}${card('Balance del mes',i-g,i<g?'no':'ok')}${card('Ahorros',sum(all('goal'),x=>x.acum))}${card('Deudas pendientes',sum(all('debt'),pend))}</div><h2>Últimos 6 meses</h2>${chart()}<h2>Próximos pagos y cobros</h2>${vac(proximos().slice(0,5).map(prox),'No hay vencimientos cargados.')}`},
+Panel(){const l=movs().filter(m=>m.fecha.startsWith(hoy().slice(0,7))),i=tot(l,'ingreso'),g=tot(l,'gasto');
+ return`<span class="mu">Saldo total disponible (sin tarjetas de crédito)</span><div class="hero">${$$(sum(all('acc').filter(a=>a.clase!=='Tarjeta de crédito'),saldo))}</div><div class="bar">${b('n-ingreso','+ Ingreso','','p')}${b('n-gasto','+ Gasto','','p')}${b('n-transferencia','Transferir')}</div><div class="g">${card('Ingresos del mes',i,'ok')}${card('Gastos del mes',g,'no')}${card('Balance del mes',i-g,i<g?'no':'ok')}${card('Ahorros',sum(all('goal'),x=>x.acum))}${card('Deudas pendientes',sum(all('debt'),pend))}</div>`},
 Movimientos(){const l=movs().filter(m=>(!ft||m.tipo===ft)&&(hacc?m.cuenta===hacc||m.destino===hacc:m.fecha.startsWith(mes))&&[m.desc,m.categoria,m.obs,nom(m.cuenta)].join(' ').toLowerCase().includes(q.toLowerCase()));
  return`${hacc?`<p>Historial completo de ${esc(nom(hacc))} ${b('todos','Ver por mes')}</p>`:''}<div class="bar">${b('n-ingreso','+ Ingreso','','p')}${b('n-gasto','+ Gasto','','p')}${b('n-transferencia','Transferir')}${b('n-cat','Nueva categoría')}</div><div class="bar"><input id="q" placeholder="Buscar y presionar Enter" value="${esc(q)}"><select id="ft">${['','ingreso','gasto','transferencia'].map(t=>`<option value="${t}"${t===ft?' selected':''}>${t||'Todos'}</option>`).join('')}</select></div>${vac(l.map(fila),'No hay movimientos para este filtro.')}${all('cat').length?'<h2>Tus categorías</h2>'+all('cat').map(c=>`<div class="r"><div>${esc(c.nombre)}<div class="mu">${c.tipo}</div></div>${b('del','Eliminar',c.id)}</div>`).join(''):''}`},
 Cuentas(){return`<div class="bar">${b('n-acc','+ Cuenta','','p')}</div>`+vac(all('acc').map(a=>`<div class="r"><div>${esc(a.nombre)}<div class="mu">${esc(a.clase)}</div></div><b>${$$(saldo(a))}</b>${b('hist','Historial',a.id)}${acts('acc',a.id)}</div>`),'Creá tu primera cuenta, por ejemplo Efectivo.')},
@@ -256,8 +256,8 @@ Informes(){const l=cortes(),i=tot(l,'ingreso'),g=tot(l,'gasto'),[y,m]=mes.split(
 
 function render(){
  $('#nav').innerHTML=Object.keys(V).map(n=>b('go',n,n,n===view?'on':'')).join('')+b('tema','Claro / oscuro')+b('salir','Cerrar sesión');
- $('#v').innerHTML=`<h1>${view}</h1><div class="bar"><input type="month" id="mes" value="${mes}" aria-label="Mes"></div>`+V[view]();
- $('#mes').onchange=e=>{mes=e.target.value||mes;render()};
+ $('#v').innerHTML=`<h1>${view}</h1>${view==='Panel'?'':`<div class="bar"><input type="month" id="mes" value="${mes}" aria-label="Mes"></div>`}`+V[view]();
+ if($('#mes'))$('#mes').onchange=e=>{mes=e.target.value||mes;render()};
  if($('#q')){$('#q').onchange=e=>{q=e.target.value;render()};$('#ft').onchange=e=>{ft=e.target.value;render()}}
 }
 let armado;
