@@ -41,9 +41,9 @@ nav::before{content:"7 de Oro";font:700 1.05rem Lexend,system-ui,sans-serif;padd
 nav::before{font-size:1.2rem;height:46px;line-height:46px;padding:0 0 0 58px;margin:8px 0 18px 12px;background-position:left center;background-size:46px;box-sizing:content-box}
 @media(max-width:700px){nav::before{margin:0 14px 0 4px;align-self:center}}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.cal .dia{min-height:66px;padding:4px 1px;display:flex;flex-direction:column;align-items:center;overflow:hidden}.cal small{font-size:.72rem;white-space:nowrap}.cal .hoy b{text-decoration:underline}.cal .sel{border:2px solid var(--ac)}
-#portada{position:fixed;inset:0;z-index:20;background:#0b4f40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:48px}
-#portada img{width:168px}
-.moneda{width:78px;height:78px;border-radius:50%;border:3px solid #fff0c2;background:#f2c14e;box-shadow:inset 0 0 0 8px #f2c14e,inset 0 0 0 11px #0b4f40,0 6px 18px #0006;animation:latir 2.4s ease-in-out infinite}
+#portada{overflow:hidden;position:fixed;inset:0;z-index:20;background:#0c1614;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:48px}
+#portada .logo{position:relative;width:168px;height:168px;overflow:visible}.ola{position:absolute;left:0;top:-14%;width:100%;height:114%}.gota{transform-box:fill-box;transform-origin:center}
+.moneda{position:relative;width:78px;height:78px;border-radius:50%;border:3px solid #fff0c2;background:#f2c14e;box-shadow:inset 0 0 0 8px #f2c14e,inset 0 0 0 11px #0b4f40,0 6px 18px #0006;animation:latir 2.4s ease-in-out infinite}
 .moneda:focus-visible{outline-color:#fff}
 @keyframes latir{50%{transform:scale(1.07)}}
 @media(prefers-reduced-motion:reduce){.moneda{animation:none}}
@@ -132,9 +132,25 @@ const almacen={getItem:k=>sessionStorage.getItem(k)??localStorage.getItem(k),
 let conPortada=!location.hash;
 function portada(){
  const d=document.createElement('div');d.id='portada';
- d.innerHTML=`<img src="${document.querySelector('link[rel=icon]').href}" alt="7 de Oro"><button type="button" class="moneda" aria-label="Ingresar" title="Ingresar"></button>`;
+ const P=[[40,30],[80,30],[60,47],[40,64],[80,64],[40,94],[80,94]];
+ d.innerHTML=`<svg class="ola" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9C12 1 22 1 34 8S58 17 70 8 90 0 100 7V100H0Z" fill="#0b4f40"/></svg>
+ <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="7 de Oro"><filter id="goo" filterUnits="userSpaceOnUse" x="-200" y="-200" width="520" height="700"><feGaussianBlur stdDeviation="6"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 22 -9"/></filter>
+ <rect class="marco" x="3" y="3" width="114" height="114" rx="26" pathLength="1" fill="none" stroke="#f2c14e" stroke-width="5"/>
+ <g class="gotas">${P.map(([x,y])=>`<circle class="gota" cx="${x}" cy="${y}" r="12" fill="#f2c14e"/>`).join('')}</g>
+ ${P.map(([x,y])=>`<circle class="aro" cx="${x}" cy="${y}" r="6" fill="none" stroke="#0b4f40" stroke-width="2.5"/>`).join('')}</svg>
+ <button type="button" class="moneda" aria-label="Ingresar" title="Ingresar"></button>`;
  document.body.append(d);$('#v').inert=true;
- const btn=d.querySelector('button'),img=d.querySelector('img');btn.focus();
+ const btn=d.querySelector('button'),img=d.querySelector('.logo');btn.focus();
+ if(img.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  const todo=(sel,f)=>d.querySelectorAll(sel).forEach(f),gotas=d.querySelector('.gotas');
+  d.querySelector('.ola').animate([{transform:'translate(-6%,110%) scaleX(1.2)'},{transform:'translate(5%,45%) scaleX(1.2)',offset:.5},{transform:'none'}],{duration:1500,easing:'cubic-bezier(.45,0,.2,1)',fill:'backwards'});
+  gotas.setAttribute('filter','url(#goo)');
+  todo('.gota',(c,n)=>c.animate([{transform:`translate(${[-45,40,-10,55,-55,15,-25][n]}px,${190+n%3*45}px) scale(1.7)`},{transform:`translate(${n%2?-8:8}px,-16px) scale(.8,1.3)`,offset:.7},{transform:'translate(0,4px) scale(1.2,.85)',offset:.86},{transform:'none'}],{duration:1300,delay:700+n*110,easing:'ease-out',fill:'backwards'}));
+  setTimeout(()=>gotas.removeAttribute('filter'),2750);
+  todo('.aro',c=>c.animate([{opacity:0},{opacity:1}],{duration:400,delay:2550,fill:'backwards'}));
+  d.querySelector('.marco').animate([{strokeDasharray:'1',strokeDashoffset:1},{strokeDasharray:'1',strokeDashoffset:0}],{duration:900,delay:2300,easing:'ease-in-out',fill:'backwards'});
+  btn.animate([{transform:'translateY(45vh) scale(.3,.5)'},{transform:'translateY(-18px) scale(.8,1.25)',offset:.55},{transform:'translateY(6px) scale(1.3,.72)',offset:.72},{transform:'scale(.9,1.1)',offset:.86},{transform:'none'}],{duration:1100,delay:2200,fill:'backwards'});
+ }
  btn.onclick=()=>{btn.disabled=true;
   const fin=()=>{d.remove();$('#v').inert=false;$('input[name=email]')?.focus()};
   const caja=$('.acceso');
