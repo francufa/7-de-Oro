@@ -137,12 +137,16 @@ function portada(){
  const btn=d.querySelector('button'),img=d.querySelector('img');btn.focus();
  btn.onclick=()=>{btn.disabled=true;
   const fin=()=>{d.remove();$('#v').inert=false;$('input[name=email]')?.focus()};
-  const destino=$('.marca img');
-  if(!img.animate||!destino||matchMedia('(prefers-reduced-motion:reduce)').matches)return fin();
-  scrollTo(0,0);const a=img.getBoundingClientRect(),z=destino.getBoundingClientRect(),op={duration:800,easing:'cubic-bezier(.6,0,.2,1)',fill:'forwards'};
-  btn.animate([{opacity:1},{opacity:0,transform:'scale(.6)'}],{duration:250,fill:'forwards'});
-  d.animate([{backgroundColor:'#0b4f40'},{backgroundColor:'#0b4f4000'}],{...op,delay:200});
-  img.animate([{transform:'none'},{transform:`translate(${z.x+z.width/2-a.x-a.width/2}px,${z.y+z.height/2-a.y-a.height/2}px) scale(${z.width/a.width})`}],op).onfinish=fin;
+  const caja=$('.acceso');
+  if(!img.animate||!caja)return fin();
+  scrollTo(0,0);
+  const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches,arriba=img.getBoundingClientRect().bottom+40,suave='cubic-bezier(.65,0,.25,1)';
+  btn.animate([{opacity:1},{opacity:0,transform:quieto?'none':'scale(.4)'}],{duration:300,fill:'forwards'});
+  if(!quieto){
+   img.animate([{transform:'none'},{transform:'translateY(24px) scale(.96)',offset:.2},{transform:`translateY(-${arriba}px) scale(.75)`}],{duration:1100,easing:suave,fill:'forwards'});
+   caja.animate([{opacity:0,transform:'translateY(80px)'},{opacity:1,transform:'none'}],{duration:800,delay:800,easing:'ease-out',fill:'backwards'});
+  }
+  d.animate([{opacity:1},{opacity:0}],{duration:600,delay:quieto?100:800,fill:'forwards'}).onfinish=fin;
  };
 }
 function acceso(modo='in',correo=''){
