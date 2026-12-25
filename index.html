@@ -28,6 +28,24 @@ dialog label{display:block;margin-bottom:8px;font-size:.875rem}dialog input,dial
 svg{width:100%;height:auto;fill:var(--mu)}
 @media(max-width:700px){body{display:block}nav{width:auto;flex-direction:row;overflow-x:auto;border:0;border-bottom:1px solid var(--ln);padding:8px}main{padding:14px}}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b4f40'/%3E%3Cpath d='M9 22h14M9 16h10M9 10h6' stroke='%23c4f567' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f4f6f1;--card:#fff;--tx:#10241f;--mu:#586a64;--ln:#dae2dc;--ac:#0b4f40;--on:#fff;--ok:#0f7a54;--no:#b8403a;--wa:#916100}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1614;--card:#14221f;--tx:#e8f1ec;--mu:#98ada6;--ln:#27413a;--ac:#c4f567;--on:#0b2a22;--ok:#5fd3a0;--no:#ff9288;--wa:#f0bd5c}}
+:root[data-theme=dark]{--bg:#0c1614;--card:#14221f;--tx:#e8f1ec;--mu:#98ada6;--ln:#27413a;--ac:#c4f567;--on:#0b2a22;--ok:#5fd3a0;--no:#ff9288;--wa:#f0bd5c}
+body{font-family:Manrope,system-ui,sans-serif}h1,h2,.hero,.c b,.marca{font-family:Sora,system-ui,sans-serif;letter-spacing:-.02em}
+button,input,select{border-radius:10px}.c,.r{border-radius:14px}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+nav::before{content:"Mis finanzas";font:700 1.05rem Sora,system-ui,sans-serif;padding:4px 0 10px 36px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b4f40'/%3E%3Cpath d='M9 22h14M9 16h10M9 10h6' stroke='%23c4f567' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") left 2px/28px no-repeat;white-space:nowrap;flex:none}
+body.auth{display:block}body.auth nav{display:none}body.auth main{max-width:880px;margin:auto;padding:24px 16px}
+.acceso{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ln);border-radius:22px;overflow:hidden;background:var(--card)}
+.marca{background:#0b4f40;color:#fff;padding:36px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.marca img{width:52px;border:1px solid #c4f567;border-radius:15px}.marca strong{font-size:2.2rem;line-height:1.15}.marca em{font-style:normal;color:#c4f567}
+.acceso form{padding:32px;display:flex;flex-direction:column;gap:12px}.acceso input:not([type=checkbox]){width:100%;display:block;margin-top:4px}
+.acceso .p{padding:12px;font-weight:700}.link{border:0;background:none;color:var(--ac);text-decoration:underline;padding:4px;font-weight:600}
+@media(max-width:700px){.acceso{grid-template-columns:1fr}.marca{padding:24px}.marca strong{font-size:1.7rem}}
+</style>
 </head>
 <body>
 <nav id="nav"></nav>
@@ -92,23 +110,53 @@ async function cargar(){
  items=todo;$('#aviso').textContent='';render();
 }
 const locales=()=>{try{const d=JSON.parse(localStorage.getItem(STORAGE_KEY));return d&&Object.keys(d).length?d:null}catch(e){return null}};
-function acceso(){
- $('#nav').innerHTML='';
- $('#v').innerHTML='<h1>Mis finanzas</h1><form id="login" class="c" style="max-width:360px;display:grid;gap:10px"><input name="email" type="email" placeholder="Correo" autocomplete="email" required><input name="password" type="password" placeholder="Contraseña (mínimo 6)" autocomplete="current-password" minlength="6" required><button class="p" value="in">Iniciar sesión</button><button value="up">Crear cuenta</button></form>';
- $('#login').onsubmit=async e=>{e.preventDefault();const c=Object.fromEntries(new FormData(e.target)),nueva=e.submitter?.value==='up';
-  alerta(nueva?'Creando cuenta…':'Ingresando…');
-  const{data,error}=nueva?await sb.auth.signUp({...c,options:{emailRedirectTo:location.href}}):await sb.auth.signInWithPassword(c);
-  if(error)return alerta(nueva?'No se pudo crear la cuenta: '+error.message:({invalid_credentials:'Correo o contraseña incorrectos.',email_not_confirmed:'Falta confirmar el correo. Revisá tu bandeja y la carpeta de spam.'}[error.code]||'No se pudo ingresar: '+error.message));
-  if(nueva&&!data.session)alerta('Revisá tu correo para confirmar la cuenta y después iniciá sesión.')};
+let rec=/type=recovery/.test(location.hash);
+const recordar=()=>{try{return localStorage.getItem('mf-recordar')!=='no'}catch(e){return true}};
+const almacen={getItem:k=>sessionStorage.getItem(k)??localStorage.getItem(k),
+ setItem:(k,v)=>{const[a,b]=recordar()?[localStorage,sessionStorage]:[sessionStorage,localStorage];b.removeItem(k);a.setItem(k,v)},
+ removeItem:k=>{localStorage.removeItem(k);sessionStorage.removeItem(k)}};
+function acceso(modo='in',correo=''){
+ const[titulo,boton]={in:['Iniciá sesión','Ingresar'],up:['Creá tu cuenta','Registrarme'],olvido:['Recuperá tu contraseña','Enviarme el enlace'],nueva:['Elegí una contraseña nueva','Guardar contraseña']}[modo];
+ const clave=(n,l)=>`<label>${l}<input name="${n}" type="password" minlength="6" autocomplete="${modo==='in'?'current':'new'}-password" required></label>`;
+ const link=(m,t)=>`<button type="button" class="link" data-m="${m}">${t}</button>`;
+ document.body.classList.add('auth');$('#nav').innerHTML='';
+ $('#v').innerHTML=`<div class="acceso"><div class="marca"><img src="${document.querySelector('link[rel=icon]').href}" alt=""><strong>Tu plata,<br><em>en orden.</em></strong><span>Ingresos, gastos, ahorros y deudas en un solo lugar.</span></div><form id="login"><h2>${titulo}</h2>
+ ${modo==='nueva'?'':`<label>Correo<input name="email" type="email" autocomplete="username" value="${esc(correo)}" required></label>`}
+ ${modo==='olvido'?'':clave('password','Contraseña')}${modo==='up'||modo==='nueva'?clave('repetir','Repetí la contraseña'):''}
+ ${modo==='olvido'?'':'<label><input type="checkbox" id="ver"> Mostrar contraseña</label>'}
+ ${modo==='in'?`<label><input type="checkbox" id="rec"${recordar()?' checked':''}> Mantener la sesión iniciada</label>`:''}
+ <button class="p">${boton}</button>
+ ${modo==='in'?link('olvido','¿Olvidaste tu contraseña?')+`<span>¿No tenés cuenta? ${link('up','Registrate')}</span>`:modo==='nueva'?'':`<span>${link('in','Volver a iniciar sesión')}</span>`}</form></div>`;
+ const f=$('#login');
+ f.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{$('#aviso').textContent='';acceso(x.dataset.m,f.email?.value)});
+ if($('#ver'))$('#ver').onchange=e=>['password','repetir'].forEach(n=>{if(f[n])f[n].type=e.target.checked?'text':'password'});
+ f.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f)),volver=location.origin+location.pathname;
+  if(d.repetir!==undefined&&d.repetir!==d.password)return alerta('Las contraseñas no coinciden.');
+  if(modo==='in')try{localStorage.setItem('mf-recordar',$('#rec').checked?'si':'no')}catch(x){}
+  const btn=f.querySelector('.p');btn.disabled=true;alerta('Un momento…');
+  const{data,error}=modo==='in'?await sb.auth.signInWithPassword({email:d.email,password:d.password})
+   :modo==='up'?await sb.auth.signUp({email:d.email,password:d.password,options:{emailRedirectTo:volver}})
+   :modo==='olvido'?await sb.auth.resetPasswordForEmail(d.email,{redirectTo:volver})
+   :await sb.auth.updateUser({password:d.password});
+  btn.disabled=false;
+  if(error)return alerta({invalid_credentials:'Correo o contraseña incorrectos.',email_not_confirmed:'Falta confirmar el correo. Revisá tu bandeja y la carpeta de spam.',over_email_send_rate_limit:'Se enviaron demasiados correos. Probá más tarde.',same_password:'Elegí una contraseña distinta de la anterior.'}[error.code]||'No se pudo completar: '+error.message);
+  if(modo==='up'){if(data.user?.identities?.length===0)return alerta('Ese correo ya tiene cuenta. Iniciá sesión o recuperá la contraseña.');if(!data.session)alerta('Revisá tu correo para confirmar la cuenta y después iniciá sesión.')}
+  if(modo==='olvido')alerta('Si ese correo tiene cuenta, te llegará un enlace para cambiar la contraseña.');
+  if(modo==='nueva'){rec=false;location.replace(volver)}
+ };
 }
 function iniciar(){
  if(SUPABASE_URL.startsWith('PEGAR'))return alerta('Falta configurar Supabase: completá SUPABASE_URL y SUPABASE_KEY en index.html.');
  if(!window.supabase)return alerta('No se pudo cargar el inicio de sesión. Revisá tu conexión.');
- sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:almacen}});
+ const fallo=new URLSearchParams(location.hash.slice(1)).get('error_code');
  let visto;
- sb.auth.onAuthStateChange((ev,ses)=>{const nuevo=ses?.user?.id||null;if(nuevo===visto)return;visto=uid=nuevo;
+ sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY')rec=true;
+  if(rec&&ses){items={};return acceso('nueva')}
+  const nuevo=ses?.user?.id||null;if(nuevo===visto)return;visto=uid=nuevo;
   items={};view='Panel';q=ft=hacc='';$('#d').close?.();$('#f').innerHTML='';$('#aviso').textContent='';
-  if(!uid)return acceso();
+  if(!uid){acceso();if(fallo)alerta('El enlace venció o ya se usó. Pedí uno nuevo.');return}
+  document.body.classList.remove('auth');
   $('#nav').innerHTML='';$('#v').innerHTML='';alerta('Cargando tus registros…');setTimeout(cargar,0)});
 }
 function applyTheme(){
