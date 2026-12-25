@@ -41,6 +41,12 @@ nav::before{content:"7 de Oro";font:700 1.05rem Lexend,system-ui,sans-serif;padd
 nav::before{font-size:1.2rem;height:46px;line-height:46px;padding:0 0 0 58px;margin:8px 0 18px 12px;background-position:left center;background-size:46px;box-sizing:content-box}
 @media(max-width:700px){nav::before{margin:0 14px 0 4px;align-self:center}}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.cal .dia{min-height:66px;padding:4px 1px;display:flex;flex-direction:column;align-items:center;overflow:hidden}.cal small{font-size:.72rem;white-space:nowrap}.cal .hoy b{text-decoration:underline}.cal .sel{border:2px solid var(--ac)}
+#portada{position:fixed;inset:0;z-index:20;background:#0b4f40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:48px}
+#portada img{width:168px}
+.moneda{width:78px;height:78px;border-radius:50%;border:3px solid #fff0c2;background:#f2c14e;box-shadow:inset 0 0 0 8px #f2c14e,inset 0 0 0 11px #0b4f40,0 6px 18px #0006;animation:latir 2.4s ease-in-out infinite}
+.moneda:focus-visible{outline-color:#fff}
+@keyframes latir{50%{transform:scale(1.07)}}
+@media(prefers-reduced-motion:reduce){.moneda{animation:none}}
 body.auth{display:block}body.auth nav{display:none}body.auth main{max-width:880px;margin:auto;padding:24px 16px}
 .acceso{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ln);border-radius:22px;overflow:hidden;background:var(--card)}
 .marca{background:#0b4f40;color:#fff;padding:36px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
@@ -123,6 +129,22 @@ const recordar=()=>{try{return localStorage.getItem('mf-recordar')!=='no'}catch(
 const almacen={getItem:k=>sessionStorage.getItem(k)??localStorage.getItem(k),
  setItem:(k,v)=>{const[a,b]=recordar()?[localStorage,sessionStorage]:[sessionStorage,localStorage];b.removeItem(k);a.setItem(k,v)},
  removeItem:k=>{localStorage.removeItem(k);sessionStorage.removeItem(k)}};
+let conPortada=!location.hash;
+function portada(){
+ const d=document.createElement('div');d.id='portada';
+ d.innerHTML=`<img src="${document.querySelector('link[rel=icon]').href}" alt="7 de Oro"><button type="button" class="moneda" aria-label="Ingresar" title="Ingresar"></button>`;
+ document.body.append(d);$('#v').inert=true;
+ const btn=d.querySelector('button'),img=d.querySelector('img');btn.focus();
+ btn.onclick=()=>{btn.disabled=true;
+  const fin=()=>{d.remove();$('#v').inert=false;$('input[name=email]')?.focus()};
+  const destino=$('.marca img');
+  if(!img.animate||!destino||matchMedia('(prefers-reduced-motion:reduce)').matches)return fin();
+  scrollTo(0,0);const a=img.getBoundingClientRect(),z=destino.getBoundingClientRect(),op={duration:800,easing:'cubic-bezier(.6,0,.2,1)',fill:'forwards'};
+  btn.animate([{opacity:1},{opacity:0,transform:'scale(.6)'}],{duration:250,fill:'forwards'});
+  d.animate([{backgroundColor:'#0b4f40'},{backgroundColor:'#0b4f4000'}],{...op,delay:200});
+  img.animate([{transform:'none'},{transform:`translate(${z.x+z.width/2-a.x-a.width/2}px,${z.y+z.height/2-a.y-a.height/2}px) scale(${z.width/a.width})`}],op).onfinish=fin;
+ };
+}
 function acceso(modo='in',correo=''){
  const[titulo,boton]={in:['Iniciar sesión','Ingresar'],up:['Creá tu cuenta','Registrarme'],olvido:['Recuperá tu contraseña','Enviarme el enlace'],nueva:['Elegí una contraseña nueva','Guardar contraseña']}[modo];
  const clave=(n,l)=>`<label>${l}<input name="${n}" type="password" minlength="6" autocomplete="${modo==='in'?'current':'new'}-password" required></label>`;
@@ -136,6 +158,7 @@ function acceso(modo='in',correo=''){
  <button class="p">${boton}</button>
  ${modo==='in'?link('olvido','¿Olvidaste tu contraseña?')+`<span>¿No tenés cuenta? ${link('up','Registrate')}</span>`:modo==='nueva'?'':`<span>${link('in','Volver a iniciar sesión')}</span>`}</form></div>`;
  const f=$('#login');
+ if(conPortada&&modo==='in'){conPortada=false;portada()}
  f.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{$('#aviso').textContent='';acceso(x.dataset.m,f.email?.value)});
  if($('#ver'))$('#ver').onchange=e=>['password','repetir'].forEach(n=>{if(f[n])f[n].type=e.target.checked?'text':'password'});
  f.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f)),volver=location.origin+location.pathname;
