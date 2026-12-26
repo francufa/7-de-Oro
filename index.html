@@ -43,10 +43,11 @@ nav::before{font-size:1.2rem;height:46px;line-height:46px;padding:0 0 0 58px;mar
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.cal .dia{min-height:66px;padding:4px 1px;display:flex;flex-direction:column;align-items:center;overflow:hidden}.cal small{font-size:.72rem;white-space:nowrap}.cal .hoy b{text-decoration:underline}.cal .sel{border:2px solid var(--ac)}
 #portada{overflow:hidden;position:fixed;inset:0;z-index:20;background:#0c1614;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:48px}
 #portada .logo{position:relative;width:168px;height:168px;overflow:visible}.ola{position:absolute;left:0;top:-24%;width:100%;height:124%}.gota{transform-box:fill-box;transform-origin:center}
-.moneda{position:relative;width:78px;height:78px;border-radius:50%;border:3px solid #fff0c2;background:#f2c14e;box-shadow:inset 0 0 0 8px #f2c14e,inset 0 0 0 11px #0b4f40,0 6px 18px #0006;animation:latir 2.4s ease-in-out infinite}
-.moneda:focus-visible{outline-color:#fff}
-@keyframes latir{50%{transform:scale(1.07)}}
-@media(prefers-reduced-motion:reduce){.moneda{animation:none}}
+.entrar{position:relative;border:0;background:none;padding:12px;border-radius:44px;-webkit-tap-highlight-color:transparent;animation:latir 2.6s ease-in-out 3.4s infinite}
+.entrar .logo{display:block}
+.entrar:focus-visible{outline:3px solid #fff}
+@keyframes latir{50%{transform:scale(1.05)}}
+@media(prefers-reduced-motion:reduce){.entrar{animation:none}}
 body.auth{display:block}body.auth nav{display:none}body.auth main{max-width:880px;margin:auto;padding:24px 16px}
 .acceso{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ln);border-radius:22px;overflow:hidden;background:var(--card)}
 .marca{background:#0b4f40;color:#fff;padding:36px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
@@ -134,13 +135,12 @@ function portada(){
  const d=document.createElement('div');d.id='portada';
  const P=[[40,30],[80,30],[60,47],[40,64],[80,64],[40,94],[80,94]];
  d.innerHTML=`<svg class="ola" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 9C12 1 22 1 34 8S58 17 70 8 90 0 100 7V100H0Z" fill="#0b4f40"/></svg>
- <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="7 de Oro"><filter id="goo" filterUnits="userSpaceOnUse" x="-200" y="-200" width="520" height="700"><feGaussianBlur stdDeviation="6"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 22 -9"/></filter>
+ <button type="button" class="entrar" aria-label="Ingresar a 7 de Oro"><svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><filter id="goo" filterUnits="userSpaceOnUse" x="-200" y="-200" width="520" height="700"><feGaussianBlur stdDeviation="6"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 22 -9"/></filter>
  <rect class="marco" x="3" y="3" width="114" height="114" rx="26" pathLength="1" fill="none" stroke="#f2c14e" stroke-width="5"/>
  <g class="gotas">${P.map(([x,y])=>`<circle class="gota" cx="${x}" cy="${y}" r="12" fill="#f2c14e"/>`).join('')}</g>
- ${P.map(([x,y])=>`<circle class="aro" cx="${x}" cy="${y}" r="6" fill="none" stroke="#0b4f40" stroke-width="2.5"/>`).join('')}</svg>
- <button type="button" class="moneda" aria-label="Ingresar" title="Ingresar"></button>`;
+ ${P.map(([x,y])=>`<circle class="aro" cx="${x}" cy="${y}" r="6" fill="none" stroke="#0b4f40" stroke-width="2.5"/>`).join('')}</svg></button>`;
  document.body.append(d);$('#v').inert=true;
- const btn=d.querySelector('button'),img=d.querySelector('.logo');btn.focus();
+ const btn=d.querySelector('button'),img=d.querySelector('.logo');
  if(img.animate){
   const todo=(sel,f)=>d.querySelectorAll(sel).forEach(f),gotas=d.querySelector('.gotas');
   d.querySelector('.ola').animate([{transform:'translate(-6%,110%) scaleX(1.2)'},{transform:'translate(5%,45%) scaleX(1.2)',offset:.5},{transform:'none'}],{duration:1500,easing:'cubic-bezier(.45,0,.2,1)',fill:'backwards'});
@@ -149,16 +149,14 @@ function portada(){
    c.animate([{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1.18,.86)',offset:.55},{opacity:1,transform:'scale(.92,1.08)',offset:.78},{opacity:1,transform:'none'}],{duration:600,delay,easing:'ease-out',fill:'backwards'});
    aros[n].animate([{opacity:0},{opacity:1}],{duration:300,delay:delay+300,fill:'backwards'})});
   d.querySelector('.marco').animate([{opacity:0,strokeDasharray:'1',strokeDashoffset:1},{opacity:1,strokeDasharray:'1',strokeDashoffset:.9,offset:.1},{opacity:1,strokeDasharray:'1',strokeDashoffset:0}],{duration:900,delay:2300,easing:'ease-in-out',fill:'backwards'});
-  btn.animate([{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1.2,.85)',offset:.55},{opacity:1,transform:'scale(.92,1.08)',offset:.8},{opacity:1,transform:'none'}],{duration:700,delay:3000,easing:'ease-out',fill:'backwards'});
  }
- d.onpointerdown=e=>{if(e.target===btn)return;d.getAnimations?.({subtree:true}).forEach(a=>{if(a.effect.getTiming().iterations!==Infinity)a.finish()});d.querySelector('.gotas').removeAttribute('filter')};
- btn.onclick=()=>{btn.disabled=true;
+ d.onpointerdown=e=>{if(btn.contains(e.target))return;d.getAnimations?.({subtree:true}).forEach(a=>{if(a.effect.getTiming().iterations!==Infinity)a.finish()});d.querySelector('.gotas').removeAttribute('filter')};
+ btn.onclick=()=>{btn.disabled=true;btn.style.animation='none';
   const fin=()=>{d.remove();$('#v').inert=false;$('input[name=email]')?.focus()};
   const caja=$('.acceso');
   if(!img.animate||!caja)return fin();
   scrollTo(0,0);
   const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches,arriba=img.getBoundingClientRect().bottom+40,suave='cubic-bezier(.65,0,.25,1)';
-  btn.animate([{opacity:1},{opacity:0,transform:quieto?'none':'scale(.4)'}],{duration:300,fill:'forwards'});
   if(!quieto){
    img.animate([{transform:'none'},{transform:'translateY(24px) scale(.96)',offset:.2},{transform:`translateY(-${arriba}px) scale(.75)`}],{duration:1100,easing:suave,fill:'forwards'});
    caja.animate([{opacity:0,transform:'translateY(80px)'},{opacity:1,transform:'none'}],{duration:800,delay:800,easing:'ease-out',fill:'backwards'});
