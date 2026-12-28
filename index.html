@@ -241,15 +241,14 @@ function form(titulo,campos,val,ok){
 }
 const cuentas=()=>all('acc').map(a=>[a.id,a.nombre]);
 function mov(tipo,v={}){
- if(!cuentas().length){view='Cuentas';render();return alerta('Primero creá una cuenta.')}
  const tr=tipo==='transferencia';
  form((v.id?'Editar ':'Registrar ')+({gasto:'pago',ingreso:'cobro'}[tipo]||tipo),[['importe','Importe','number'],['fecha','Fecha','date'],
- ...(tr?[['cuenta','Desde','select',cuentas()],['destino','Hacia','select',cuentas()]]:[['categoria','Categoría','select',cats(tipo)],['cuenta','Cuenta','select',cuentas()],['metodo','Método de pago','select',['Efectivo','Débito','Crédito','Transferencia','Billetera digital']]]),
+ ...(tr?[]:[['categoria','Categoría','select',cats(tipo)],['metodo','Método de pago','select',['Efectivo','Débito','Crédito','Transferencia','Billetera digital']]]),
  ['desc','Descripción','text',0,1],['obs','Observaciones','text',0,1]],{fecha:hoy(),...v},o=>{
   if(!(o.importe>0))return alerta('El importe debe ser mayor que cero.');
   if(v.deuda&&items[v.deuda]&&o.importe>pend({...items[v.deuda],id:v.deuda})+v.importe)return alerta('El pago supera el saldo de la deuda.');
   if(tr&&o.cuenta===o.destino)return alerta('Elegí dos cuentas distintas.');
-  const{id,...prev}=v;save(id||nid(),{...prev,...o,k:'mov',tipo})});
+  const{id,...prev}=v;save(id||nid(),{cuenta:'principal',...prev,...o,k:'mov',tipo})});
 }
 const F={
  acc:[['nombre','Nombre'],['clase','Tipo','select',['Efectivo','Cuenta bancaria','Tarjeta de débito','Tarjeta de crédito','Billetera digital']],['inicial','Saldo inicial (negativo si debés)','number']],
@@ -266,16 +265,19 @@ function pagar(id){const d=items[id];if(!cuentas().length)return alerta('Primero
 const pagado=d=>sum(movs().filter(m=>m.deuda===d.id),m=>m.importe);
 const vence=d=>d.cuota>0?avanza(d.fecha,Math.floor((pagado(d)+0.001)/d.cuota)):d.fecha;
 const hecho=id=>movs().some(m=>m.plan===id);
-function cumplir(id){const p=items[id];if(!cuentas().length)return alerta('Primero creá una cuenta.');if(hecho(id))return;
- form(p.tipo==='gasto'?'Registrar pago':'Registrar cobro',[['importe','Importe','number'],['fecha','Fecha','date'],['categoria','Categoría','select',cats(p.tipo)],['cuenta','Cuenta','select',cuentas()]],{importe:p.monto,fecha:hoy(),categoria:p.tipo==='gasto'?'Otros gastos':'Otros ingresos'},o=>{
+function cumplir(id){const p=items[id];if(hecho(id))return;
+ form(p.tipo==='gasto'?'Registrar pago':'Registrar cobro',[['importe','Importe','number'],['fecha','Fecha','date'],['categoria','Categoría','select',cats(p.tipo)]],{importe:p.monto,fecha:hoy(),categoria:p.tipo==='gasto'?'Otros gastos':'Otros ingresos'},o=>{
   if(!(o.importe>0))return alerta('El importe debe ser mayor que cero.');
-  save(nid(),{...o,k:'mov',tipo:p.tipo,desc:p.nombre,plan:id})})}
+  save(nid(),{...o,cuenta:'principal',k:'mov',tipo:p.tipo,desc:p.nombre,plan:id})})}
 
 const b=(a,t,id='',c='')=>`<button class="${c}" data-a="${a}" data-id="${esc(id)}">${t}</button>`;
 const acts=(k,id)=>b('e-'+k,'Editar',id)+b('del','Eliminar',id);
 const card=(t,n,c='')=>`<div class="c"><span class="mu">${t}</span><b class="${c}">${$$(n)}</b></div>`;
 const vac=(l,t)=>l.join('')||`<p class="mu">${t}</p>`;
-const fila=m=>`<div class="r"><div>${esc(m.desc||m.categoria||'Transferencia')}<div class="mu">${df(m.fecha)}, ${esc(m.categoria||nom(m.cuenta)+' a '+nom(m.destino))}${m.categoria?', '+esc(nom(m.cuenta)):''}${m.obs?', '+esc(m.obs):''}</div></div><b class="${m.tipo==='ingreso'?'ok':m.tipo==='gasto'?'no':''}">${$$(m.importe)}</b>${acts('mov',m.id)}</div>`;
+const miSaldo=()=>sum([...all('acc').filter(a=>a.clase!=='Tarjeta de crédito').map(a=>({v:saldo(a)})),...movs().filter(m=>!items[m.cuenta]&&m.tipo!=='transferencia').map(m=>({v:m.tipo==='ingreso'?m.importe:-m.importe}))],x=>x.v);
+function corregir(){const p=items.principal||{k:'acc',nombre:'Principal',clase:'Efectivo',inicial:0},antes=miSaldo();
+ form('¿Cuánta plata tenés hoy?',[['inicial','Importe','number']],{inicial:antes},o=>save('principal',{...p,inicial:sum([p.inicial,o.inicial,-antes],x=>x)}))}
+const fila=m=>`<div class="r"><div>${esc(m.desc||m.categoria||'Transferencia')}<div class="mu">${df(m.fecha)}, ${esc(m.categoria||'Transferencia')}${m.obs?', '+esc(m.obs):''}</div></div><b class="${m.tipo==='ingreso'?'ok':m.tipo==='gasto'?'no':''}">${$$(m.importe)}</b>${acts('mov',m.id)}</div>`;
 function proximos(){return[...all('plan').filter(p=>!hecho(p.id))].sort((a,b)=>a.fecha.localeCompare(b.fecha))}
 const prox=p=>`<div class="r"><div>${esc(p.nombre)}<div class="mu ${p.fecha<hoy()?'no':''}">${df(p.fecha)}${p.fecha<hoy()?' (vencido)':''}</div></div><b class="${p.tipo==='ingreso'?'ok':'no'}">${$$(p.monto)}</b>${p.id?b('cumplir',p.tipo==='gasto'?'Marcar pagado':'Marcar cobrado',p.id,'p')+acts('plan',p.id):''}</div>`;
 function chart(){const ms=[...Array(6)].map((_,i)=>{const[y,m]=mes.split('-').map(Number);return new Date(Date.UTC(y,m-6+i,1)).toISOString().slice(0,7)});
@@ -288,19 +290,18 @@ const porCat=l=>[...new Set(l.filter(m=>m.tipo==='gasto').map(m=>m.categoria||'S
 const V={
 Panel(){
  const h=hoy(),delMes=movs().filter(m=>m.fecha.startsWith(h.slice(0,7))),i=tot(delMes,'ingreso'),g=tot(delMes,'gasto');
- const total=sum(all('acc').filter(a=>a.clase!=='Tarjeta de crédito'),saldo),ola=60+(i?Math.min(1,Math.max(0,(i-g)/i)):.4)*70;
+ const total=miSaldo(),ola=60+(i?Math.min(1,Math.max(0,(i-g)/i)):.4)*70;
  const d=new Date(h+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
  const dias=[...Array(7)].map((_,n)=>{const x=new Date(d);x.setUTCDate(x.getUTCDate()+n);const f=x.toISOString().slice(0,10);return[f,tot(movs().filter(m=>m.fecha===f),'gasto')]}),mx=Math.max(1,...dias.map(x=>x[1]));
  const monedas=dias.map(([f,v],n)=>{const r=v?30+Math.sqrt(v/mx)*40:0;return`<button class="oro${f===sem?' sel':''}${f===h?' hoy':''}" data-a="sem" data-id="${f}" ${f>h?'disabled':''} aria-label="${df(f)}: pagaste ${$$(v)}"><i style="background:radial-gradient(circle,var(--oro) ${r}%,transparent ${r+1}%)"></i>${'LMMJVSD'[n]}</button>`}).join('');
  const lista=sem?movs().filter(m=>m.fecha===sem):movs().slice(0,3);
  const linea=m=>`<button class="mov" data-a="e-mov" data-id="${esc(m.id)}"><span>${esc(m.desc||m.categoria||'Transferencia')}<small class="mu">${df(m.fecha)}</small></span><b class="${m.tipo==='ingreso'?'ok':''}">${m.tipo==='ingreso'?'+ ':m.tipo==='gasto'?'− ':''}${$$(m.importe)}</b></button>`;
- const acciones=cuentas().length?`<div class="acciones">${b('n-gasto','Pagué','','p')}${b('n-ingreso','Cobré')}</div>${cuentas().length>1?b('n-transferencia','Pasar plata entre cuentas','','link'):''}`:`<div class="acciones">${b('n-acc','Crear mi primera cuenta','','p')}</div>`;
+ const acciones=`<div class="acciones">${b('n-gasto','Pagué','','p')}${b('n-ingreso','Cobré')}</div>${!total&&!movs().length?b('saldo','Anotar la plata que ya tengo','','link'):''}`;
  return`<section class="pozo"><span class="marca-chica">7 de Oro</span><span>Tenés</span><strong>${$$(total)}</strong><span>${i?`Este mes cobraste ${$$(i)} y pagaste ${$$(g)}`:g?`Este mes pagaste ${$$(g)}`:'Un mes nuevo, para ordenar con calma'}</span><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="height:${ola}px" aria-hidden="true"><path d="M0 30C17 5 33 5 52 26S84 52 100 18V100H0Z"/></svg></section>
  ${acciones}<h2>Tu semana</h2><div class="semana">${monedas}</div><h2>${sem?df(sem):'Lo último'}</h2>${vac(lista.map(linea),sem?'Ese día no anotaste nada.':'Cuando anotes tu primer pago o cobro, aparece acá.')}`},
-Movimientos(){const l=movs().filter(m=>(!ft||m.tipo===ft)&&(!hacc||m.cuenta===hacc||m.destino===hacc)&&[m.desc,m.categoria,m.obs,nom(m.cuenta)].join(' ').toLowerCase().includes(q.toLowerCase()));
- return`${hacc?`<p>Historial completo de ${esc(nom(hacc))} ${b('todos','Ver todas las cuentas')}</p>`:''}<div class="bar">${b('n-gasto','Pagué','','p')}${b('n-ingreso','Cobré')}${b('n-transferencia','Transferir')}${b('n-cat','Nueva categoría')}</div><div class="bar"><input id="q" placeholder="Buscar y presionar Enter" value="${esc(q)}"><select id="ft">${['','ingreso','gasto','transferencia'].map(t=>`<option value="${t}"${t===ft?' selected':''}>${t||'Todos'}</option>`).join('')}</select></div>${vac(l.map(fila),'No hay movimientos para este filtro.')}${all('cat').length?'<h2>Tus categorías</h2>'+all('cat').map(c=>`<div class="r"><div>${esc(c.nombre)}<div class="mu">${c.tipo}</div></div>${b('del','Eliminar',c.id)}</div>`).join(''):''}`},
-Cuentas(){return`<div class="bar">${b('n-acc','+ Cuenta','','p')}</div>`+vac(all('acc').map(a=>`<div class="r"><div>${esc(a.nombre)}<div class="mu">${esc(a.clase)}</div></div><b>${$$(saldo(a))}</b>${b('hist','Historial',a.id)}${acts('acc',a.id)}</div>`),'Creá tu primera cuenta, por ejemplo Efectivo.')},
-Mas(){return`<div class="lista">${b('go','Cuentas','Cuentas')}${b('go','Informes y respaldo','Informes')}${b('tema','Claro / oscuro')}${b('salir','Cerrar sesión')}</div>`},
+Movimientos(){const l=movs().filter(m=>(!ft||m.tipo===ft)&&[m.desc,m.categoria,m.obs].join(' ').toLowerCase().includes(q.toLowerCase()));
+ return`<div class="bar">${b('n-gasto','Pagué','','p')}${b('n-ingreso','Cobré')}${b('n-cat','Nueva categoría')}</div><div class="bar"><input id="q" placeholder="Buscar y presionar Enter" value="${esc(q)}"><select id="ft">${['','ingreso','gasto'].map(t=>`<option value="${t}"${t===ft?' selected':''}>${t||'Todos'}</option>`).join('')}</select></div>${vac(l.map(fila),'No hay movimientos para este filtro.')}${all('cat').length?'<h2>Tus categorías</h2>'+all('cat').map(c=>`<div class="r"><div>${esc(c.nombre)}<div class="mu">${c.tipo}</div></div>${b('del','Eliminar',c.id)}</div>`).join(''):''}`},
+Mas(){return`<div class="lista">${b('saldo','Corregir mi saldo')}${b('go','Informes y respaldo','Informes')}${b('tema','Claro / oscuro')}${b('salir','Cerrar sesión')}</div>`},
 Calendario(){
  const h=hoy();if(!dia.startsWith(mes))dia=h.startsWith(mes)?h:mes+'-01';
  const[y,m]=mes.split('-').map(Number),hueco=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,largo=new Date(Date.UTC(y,m,0)).getUTCDate();
@@ -315,7 +316,7 @@ Informes(){const l=cortes(),i=tot(l,'ingreso'),g=tot(l,'gasto'),[y,m]=mes.split(
 
 function render(){
  const ir=(v,t,c='')=>b('go',t,v,c+(v===view?' on':''));
- $('#nav').innerHTML=ir('Panel','Inicio')+ir('Movimientos','Movimientos')+ir('Calendario','Calendario')+ir('Cuentas','Cuentas','extra')+ir('Informes','Informes','extra')+ir('Mas','Más','movil')+b('tema','Claro / oscuro','','extra')+b('salir','Cerrar sesión','','extra');
+ $('#nav').innerHTML=ir('Panel','Inicio')+ir('Movimientos','Movimientos')+ir('Calendario','Calendario')+ir('Informes','Informes','extra')+ir('Mas','Más','movil')+b('saldo','Corregir mi saldo','','extra')+b('tema','Claro / oscuro','','extra')+b('salir','Cerrar sesión','','extra');
  $('#v').innerHTML=`${view==='Panel'?'':`<h1>${view==='Mas'?'Más':view}</h1>`}${view!=='Calendario'&&view!=='Informes'?'':`<div class="bar"><input type="month" id="mes" value="${mes}" aria-label="Mes"></div>`}`+V[view]();
  if($('#mes'))$('#mes').onchange=e=>{mes=e.target.value||mes;render()};
  if($('#q')){$('#q').onchange=e=>{q=e.target.value;render()};$('#ft').onchange=e=>{ft=e.target.value;render()}}
@@ -336,6 +337,7 @@ document.body.addEventListener('click',async e=>{const t=e.target.closest('[data
  else if(a==='pay')pagar(id);
  else if(a==='e-mov')mov(items[id].tipo,{...items[id],id});
  else if(a.startsWith('e-'))edit(a.slice(2),id);
+ else if(a==='saldo')corregir();
  else if(['n-ingreso','n-gasto','n-transferencia'].includes(a))mov(a.slice(2));
  else if(a.startsWith('n-'))edit(a.slice(2));
  else if(a==='del'){
@@ -345,7 +347,7 @@ document.body.addEventListener('click',async e=>{const t=e.target.closest('[data
   if(o.k==='cat'&&movs().some(x=>x.categoria===o.nombre))return alerta('Esa categoría está en uso. Cambiá primero esos movimientos.');
   del(id)}
  else if(a==='csv'){const c=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
-  const rows=[['Fecha','Tipo','Importe','Categoría','Cuenta','Método','Descripción','Observaciones'].map(c).join(';'),...cortes().map(m=>[c(df(m.fecha)),c(m.tipo),String(m.importe).replace('.',','),...[m.categoria,nom(m.cuenta),m.metodo,m.desc,m.obs].map(c)].join(';'))];
+  const rows=[['Fecha','Tipo','Importe','Categoría','Método','Descripción','Observaciones'].map(c).join(';'),...cortes().map(m=>[c(df(m.fecha)),c(m.tipo),String(m.importe).replace('.',','),...[m.categoria,m.metodo,m.desc,m.obs].map(c)].join(';'))];
   downloadFile('movimientos.csv','\ufeff'+rows.join('\n'),'text/csv;charset=utf-8')}
  else if(a==='json'){downloadFile('respaldo-finanzas.json',JSON.stringify(items,null,2),'application/json')}
  else if(a==='import'){$('#imp').value='';$('#imp').click()}
